@@ -1,0 +1,16 @@
+,Random forest (Gini decrease),XGBoost (total gain)
+ethnicity,0.014,0.007
+sex,0.019,0.009
+preapproval,0.013,0.009
+co_applicant,0.014,0.018
+loan_type,0.021,0.023
+tract_to_msamd_income,0.111,0.024
+hud_median_family_income,0.079,0.029
+state,0.125,0.034
+minority_population,0.112,0.035
+race,0.025,0.036
+log_loan_amount,0.114,0.057
+agency,0.034,0.112
+loan_to_income,0.141,0.131
+log_income,0.123,0.182
+loan_purpose,0.055,0.294
