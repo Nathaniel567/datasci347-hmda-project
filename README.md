@@ -137,12 +137,12 @@ Every method comes from the DATASCI 347 lectures:
 | Logit (statsmodels) with odds ratios and 95% CIs | 03 | n/a |
 | Bootstrap standard errors of the logit coefficients (B = 100) | 08 | n/a |
 | LDA | 04–05 | n/a |
-| Ridge / lasso / elastic-net logit | 09–10 | α ∈ {0, 0.5, 1}, 11 values of λ; 5-fold CV + one-SE rule |
+| Ridge / lasso / elastic-net logit | 09–10 | α ∈ {0 (ridge), 0.5 (elastic net), 1 (lasso)}, 11 values of λ; 5-fold CV + one-SE rule |
 | Classification tree (Gini splits, min 6 per leaf) | 11–12 | cost-complexity α, 10-fold CV + one-SE rule |
 | Bagging | 13 | B by OOB error (300 trees) |
 | Random forest | 14 | m ∈ {3, 8, 16, 39, 79} by OOB error |
 | Gradient boosting | 14 | d ∈ {1, 2, 4}, B ≤ 500, λ = 0.1; 5-fold CV (60k-row subset) + one-SE rule |
-| AdaBoost (stumps) | 15 | B by 5-fold CV + one-SE rule |
+| AdaBoost (stumps, discrete SAMME, no shrinkage) | 15 | B by 5-fold CV + one-SE rule |
 | XGBoost | 15 | depth ∈ {2, 4, 6, 8}, λ = 0.05; B by 5-fold CV with early stopping |
 | PCA + k-means | 16–17, 00 | M by cumulative variance (≥ 75%); k = 5 |
 
@@ -171,13 +171,13 @@ Every method comes from the DATASCI 347 lectures:
 |---|---|---|---|---|
 | Null (always approve) | n/a | 21.78% | 100% | 0% |
 | Logit | 19.82% | 19.82% | 81.1% | 2.8% |
-| Penalized logit (ridge, λ = 0.001) | 19.83% | 19.85% | 81.5% | 2.7% |
+| Ridge logit (α = 0, λ = 0.001; chosen by CV over lasso and elastic net) | 19.83% | 19.85% | 81.5% | 2.7% |
 | LDA | 19.79% | 19.84% | 80.2% | 3.0% |
 | Classification tree (pruned to 218 leaves) | 19.95% | 19.87% | 77.4% | 3.8% |
 | Bagging (300 trees) | 20.05% | 19.95% | 71.8% | 5.5% |
 | Random forest (m = 8, 300 trees) | 19.47% | 19.55% | 74.4% | 4.3% |
 | Gradient boosting (d = 4, B = 246, λ = 0.1) | 19.40% | 19.23% | 74.6% | 3.8% |
-| AdaBoost (stumps, B = 321) | 20.20% | 20.27% | 88.2% | 1.3% |
+| AdaBoost (stumps, B = 387) | 19.93% | 20.00% | 84.4% | 2.1% |
 | **XGBoost (depth 4, B = 1,021, λ = 0.05)** | **18.97%** | **19.04%** | 73.8% | 3.8% |
 
 ![Model comparison](results/figures/03_model_comparison.png)
@@ -209,7 +209,7 @@ Every method comes from the DATASCI 347 lectures:
 
 ### 3.2 Supplementary results
 
-- **Regularization does not help** (`02`). The CV error is flat for small λ and rises once the penalty adds bias, and the one-SE rule picks a light ridge penalty that zeroes out no coefficients. With n = 150k ≫ p = 79, the unpenalized logit already has low variance (Lecture 9). The bootstrap SEs (B = 100) match the formula SEs.
+- **Regularization does not help** (`02`). Ridge, lasso and elastic net tie at the smallest λ (about 19.8% CV error), and every curve rises once the penalty adds bias. The lasso rises first, so the one-SE rule picks a light ridge penalty (α = 0, λ = 0.001). The lasso path still tells us something: at λ ≈ 0.03 only five features are left (income, loan-to-income, refinancing, non-bank lender, and Black applicant), so race survives almost to the end of variable selection. With n = 150k ≫ p = 79, the unpenalized logit already has low variance (Lecture 9). The bootstrap SEs (B = 100) match the formula SEs.
 - **Pruning matters** (`03`). The unpruned tree (12,344 leaves) has 26.8% test error, worse than the null classifier. Pruning by CV gives 218 leaves and 19.9%.
 - **Random forest vs. bagging.** OOB error is lowest at m = 8 ≈ √p (19.6%), against 20.1% for m = p (bagging). Error levels off after about 150 trees.
 - **Boosting depth.** For boosting, d = 4 beats d = 1 and d = 2, which suggests interactions (for example, loan purpose × income). XGBoost picked depth 4 and about 1,000 trees at λ = 0.05.
@@ -221,7 +221,7 @@ Every method comes from the DATASCI 347 lectures:
 
 ## 4. Discussion
 
-- **Prediction is limited by the data, not the model.** Moving from the logit to XGBoost lowers test error by only 0.8 points, so most of the predictable signal is captured by a linear model. Every model still misses about 72–88% of denials at the 0.5 threshold. The strongest drivers of a denial (credit score, debt-to-income, appraisal) are not in the 2016 public HMDA file, and credit history and debt-to-income are the two most common reported denial reasons. The 0.5 cutoff (Lecture 3) minimizes overall error. An auditor who wanted to flag likely denials would lower it and accept more false alarms on approvals.
+- **Prediction is limited by the data, not the model.** Moving from the logit to XGBoost lowers test error by only 0.8 points, so most of the predictable signal is captured by a linear model. Every model still misses about 72–84% of denials at the 0.5 threshold. The strongest drivers of a denial (credit score, debt-to-income, appraisal) are not in the 2016 public HMDA file, and credit history and debt-to-income are the two most common reported denial reasons. The 0.5 cutoff (Lecture 3) minimizes overall error. An auditor who wanted to flag likely denials would lower it and accept more false alarms on approvals.
 - **Racial disparities persist after controls.** The logit (Black OR 0.54, American Indian/Alaska Native OR 0.49), the within-cluster comparison (a 12–17 point gap) and the raw rates all agree. The gaps for Asian applicants are small, and the raw female–male gap reverses once income and co-applicant are controlled for. These are **associations, not causal estimates**: unobserved credit history could explain part of the gap.
 - **Loan and lender matter as much as the applicant.** Refinance and home-improvement applications are approved far less often than purchase loans, and non-bank mortgage companies deny more often than banks and credit unions. Some of this may reflect who applies where, not lender behavior alone.
 - **Geography.** State effects remain after controls, with several Northeastern states well below California. This partly answers our geographic question, but state may also stand in for local housing markets.
