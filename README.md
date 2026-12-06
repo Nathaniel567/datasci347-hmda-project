@@ -172,6 +172,7 @@ Every method comes from the DATASCI 347 lectures:
 | Null (always approve) | n/a | 21.78% | 100% | 0% |
 | Logit | 19.82% | 19.82% | 81.1% | 2.8% |
 | Ridge logit (α = 0, λ = 0.001; chosen by CV over lasso and elastic net) | 19.83% | 19.85% | 81.5% | 2.7% |
+| Lasso logit (α = 1, λ = 0.0001; best lasso by CV + one-SE rule) | 19.82% | 19.81% | 81.2% | 2.7% |
 | LDA | 19.79% | 19.84% | 80.2% | 3.0% |
 | Classification tree (pruned to 218 leaves) | 19.95% | 19.87% | 77.4% | 3.8% |
 | Bagging (300 trees) | 20.05% | 19.95% | 71.8% | 5.5% |
@@ -209,7 +210,7 @@ Every method comes from the DATASCI 347 lectures:
 
 ### 3.2 Supplementary results
 
-- **Regularization does not help** (`02`). Ridge, lasso and elastic net tie at the smallest λ (about 19.8% CV error), and every curve rises once the penalty adds bias. The lasso rises first, so the one-SE rule picks a light ridge penalty (α = 0, λ = 0.001). The lasso path still tells us something: at λ ≈ 0.03 only five features are left (income, loan-to-income, refinancing, non-bank lender, and Black applicant), so race survives almost to the end of variable selection. With n = 150k ≫ p = 79, the unpenalized logit already has low variance (Lecture 9). The bootstrap SEs (B = 100) match the formula SEs.
+- **Regularization does not help** (`02`). Ridge, lasso and elastic net tie at the smallest λ (about 19.8% CV error), and every curve rises once the penalty adds bias. The lasso rises first, so the one-SE rule picks a light ridge penalty (α = 0, λ = 0.001). The best lasso on its own (λ = 0.0001) keeps all 79 features and gets 19.81% test error, the same as the plain logit. The lasso path still tells us something: at λ ≈ 0.03 only five features are left (income, loan-to-income, refinancing, non-bank lender, and Black applicant), so race survives almost to the end of variable selection. With n = 150k ≫ p = 79, the unpenalized logit already has low variance (Lecture 9). The bootstrap SEs (B = 100) match the formula SEs.
 - **Pruning matters** (`03`). The unpruned tree (12,344 leaves) has 26.8% test error, worse than the null classifier. Pruning by CV gives 218 leaves and 19.9%.
 - **Random forest vs. bagging.** OOB error is lowest at m = 8 ≈ √p (19.6%), against 20.1% for m = p (bagging). Error levels off after about 150 trees.
 - **Boosting depth.** For boosting, d = 4 beats d = 1 and d = 2, which suggests interactions (for example, loan purpose × income). XGBoost picked depth 4 and about 1,000 trees at λ = 0.05.
