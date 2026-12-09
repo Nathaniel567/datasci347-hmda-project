@@ -60,7 +60,7 @@ The question is still relevant now: mortgage yields are at record highs and inte
 | 01 | EDA / Clustering | An exploratory look at variable distributions and at whether certain applicant profiles are associated with different approval rates |
 | 02 | Logistic Regression (Logit) | Estimates how each applicant characteristic shifts the odds of approval for the binary outcome, which gives an interpretable baseline |
 | 03 | Classification Tree, Random Forest & Boosting | Predicts the loan outcome category from demographic and geographic features, and captures interactions that logit misses |
-| 04 | 2026 External Articles for Context | Compares the historical relationships with the current mortgage market, using qualitative sources to interpret our results |
+| 04 | 2026 External Articles for Context | Compares the historical relationships with the current mortgage market, using qualitative sources to interpret our results. This part was presented separately by Lola Pawar and is not included in this repository |
 
 ### 1.4 Why this approach?
 
@@ -254,13 +254,12 @@ Every method comes from the DATASCI 347 lectures:
 - **The models inherit the lenders' racial gap.** Both the logit and XGBoost flag qualified Black and American Indian applicants as likely denials 5.6 to 11 times as often as qualified White applicants (§3.3). Removing race from the model, the usual first fix, leaves a gap of about 4–5 points for Black applicants because other features act as proxies, and it makes overall predictions a little worse. A lender using either model as a screening tool would need to audit errors group by group, not only overall error.
 - **Loan and lender matter as much as the applicant.** Refinance and home-improvement applications are approved far less often than purchase loans, and non-bank mortgage companies deny more often than banks and credit unions. Some of this may reflect who applies where, not lender behavior alone.
 - **Geography.** State effects remain after controls, with several Northeastern states well below California. This partly answers our geographic question, but state may also stand in for local housing markets.
-- **Comparing with today:** *TBD (team).* Link these 2016 patterns to the 2026 articles from approach #04, for example whether the gaps for Black and American Indian applicants and the high refinance denial rates persist in recent HMDA releases.
 
 ---
 
 ## 5. Conclusion
 
-In a stable year (2016), mortgage approval in the public HMDA data is driven mainly by loan purpose, loan size relative to income, and lender type. Race is still significantly associated with denial after all of those are controlled for: Black and American Indian/Alaska Native applicants have about half the approval odds of similar White applicants. Tree-based ensembles (XGBoost, gradient boosting, random forest) predict slightly better than the logit (19.0% vs. 19.8% error), but no model can reliably flag denials without credit information. Both models also wrongly flag qualified Black and American Indian applicants as denials far more often than qualified White applicants, and leaving race out of the model narrows but does not remove that gap. Next steps: compare against 2026 market coverage, and with more time, add more recent HMDA years, which include credit-score and debt-to-income fields.
+In a stable year (2016), mortgage approval in the public HMDA data is driven mainly by loan purpose, loan size relative to income, and lender type. Race is still significantly associated with denial after all of those are controlled for: Black and American Indian/Alaska Native applicants have about half the approval odds of similar White applicants. Tree-based ensembles (XGBoost, gradient boosting, random forest) predict slightly better than the logit (19.0% vs. 19.8% error), but no model can reliably flag denials without credit information. Both models also wrongly flag qualified Black and American Indian applicants as denials far more often than qualified White applicants, and leaving race out of the model narrows but does not remove that gap. Next steps: with more time, add more recent HMDA years, which include credit-score and debt-to-income fields.
 
 ---
 
@@ -271,7 +270,6 @@ In a stable year (2016), mortgage approval in the public HMDA data is driven mai
 - FFIEC publishes 2023 data on mortgage lending: https://www.consumerfinance.gov/archive/newsroom/ffiec-publishes-2023-data-on-mortgage-lending/
 - James, Witten, Hastie & Tibshirani, *An Introduction to Statistical Learning* (ISL), Ch. 4–6, 8, 12: the course text behind every method used.
 - DATASCI 347 lecture slides, Lectures 00–17 (R. Xiong, Fall 2026).
-- *TBD: 2026 articles on the current mortgage market (approach #04).*
 
 ---
 
@@ -325,7 +323,7 @@ All random steps use the seed 347, so re-running reproduces the numbers above.
 |-------|-------------|-------|
 | Acquire & Clean | ~Nov 8 | Download the 2016 subset and decode fields; build the approved/denied target; handle missing values |
 | Explore & Cluster | ~Nov 15 | Visualize approval trends across demographics and loan characteristics; cluster applicants by shared characteristics; compare approval rates across groups to find potential disparities |
-| Model | ~Nov 30 | Train a random forest classifier to predict the loan outcome; use gradient boosting to improve performance; compare model outputs with what 2026 articles report about current approvals |
+| Model | ~Nov 30 | Train a random forest classifier to predict the loan outcome; use gradient boosting to improve performance |
 | Compare & Present | ~Dec 1–5 | Interpret model outputs in light of macroeconomic and social trends; put the findings in a presentable format; prepare the final presentation and required uploads |
 
-**Division of work:** Landon Minkow: data prep and EDA (`00`, `01`). Aryn Xing: logit and other linear models (`02`). Nathaniel Schrader: trees, ensembles, PCA and clustering (`03`, `04`), and errors by group (`05`). Lola Pawar: comparison with 2026 articles.
+**Division of work:** Landon Minkow: data prep and EDA (`00`, `01`). Aryn Xing: logit and other linear models (`02`). Nathaniel Schrader: trees, ensembles, PCA and clustering (`03`, `04`), and errors by group (`05`). Lola Pawar: comparison with 2026 articles (presented separately; not in this repository).
