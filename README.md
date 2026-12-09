@@ -254,10 +254,10 @@ In a stable year (2016), mortgage approval in the public HMDA data is driven mai
 - FFIEC announces availability of 2016 data on mortgage lending: https://www.consumerfinance.gov/archive/newsroom/ffiec-announces-availability-2016-data-mortgage-lending/
 - FFIEC publishes 2023 data on mortgage lending: https://www.consumerfinance.gov/archive/newsroom/ffiec-publishes-2023-data-on-mortgage-lending/
 - James, Witten, Hastie & Tibshirani, *An Introduction to Statistical Learning* (ISL), Ch. 4–6, 8, 12: the course text behind every method used.
-- DATASCI 347 lecture slides, Lectures 00–17 (R. Xiong, Fall 2026).
 - Munnell, A. H., Tootell, G. M. B., Browne, L. E., & McEneaney, J. (1996). Mortgage lending in Boston: Interpreting HMDA data. *American Economic Review*, 86(1), 25–53.
 - Bartlett, R., Morse, A., Stanton, R., & Wallace, N. (2022). Consumer-lending discrimination in the FinTech era. *Journal of Financial Economics*, 143(1), 30–56.
 - Fuster, A., Goldsmith-Pinkham, P., Ramadorai, T., & Walther, A. (2022). Predictably unequal? The effects of machine learning on credit markets. *Journal of Finance*, 77(1), 5–47.
+- DATASCI 347 lecture slides, Lectures 00–17 (R. Xiong, Fall 2026).
 - *TBD: 2026 articles on the current mortgage market (approach #04).*
 
 ---
