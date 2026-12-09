@@ -49,7 +49,11 @@ We chose 2016 because it reflects the mortgage market in a "stable" year:
 
 The question is still relevant now: mortgage yields are at record highs and interest rates keep rising. Understanding what drove approvals in a stable year gives us a baseline for comparing against today's market.
 
-*TBD: broader use cases (fair lending audits, lender risk models, policy).*
+The same analysis is useful outside this class:
+
+- **Fair-lending audits.** HMDA exists so that regulators and the public can check whether lenders serve their communities and treat applicants equally. Regulators and researchers screen lenders with this kind of model: control for the loan and applicant features the file has, then look for remaining gaps by race, sex or ethnicity.
+- **Lender risk models.** Lenders increasingly use machine-learning models to screen applications. Comparing a flexible model (XGBoost) with a logit, and checking errors group by group, shows whether a more accurate model treats some groups worse.
+- **Policy.** Gaps that remain after controls, and differences between lender types and states, point regulators toward where closer review or outreach may be needed.
 
 ### 1.3 Proposed approach
 
@@ -62,7 +66,15 @@ The question is still relevant now: mortgage yields are at record highs and inte
 
 ### 1.4 Why this approach?
 
-*TBD: compare with prior work on HMDA / mortgage approval prediction and explain how our approach differs.*
+The best-known HMDA study is the Boston Fed study (Munnell et al., 1996). It added credit-history variables from loan files to the 1990 Boston HMDA data and found that Black and Hispanic applicants were still more likely to be denied after those controls. More recent work asks whether new lending technology changes this. Bartlett et al. (2022) find that both face-to-face and algorithmic lenders charge Latinx and African-American borrowers more, though algorithmic lenders discriminate less. Fuster et al. (2022) show that switching from a logit to a more flexible machine-learning model for default prediction raises predicted accuracy overall but can widen differences between racial groups.
+
+Our approach differs in three ways:
+
+- **Nationwide, in one stable year.** We use all 2016 applications that reached a decision, not one city, and a year well away from the 2008 crisis and the pandemic.
+- **Many model types side by side.** We fit the full set of DATASCI 347 classifiers, from the logit and LDA to random forests and XGBoost, on the same split, so differences between them are not due to different samples.
+- **Explanation and prediction together.** We read the logit's odds ratios and a PCA + k-means clustering for *who* gets denied, compare test errors for *how predictable* denial is, and check model errors group by group (§3.3).
+
+Unlike the Boston Fed study, we have no credit data, so we cannot rule out that missing credit information explains part of the gaps (§1.5).
 
 ### 1.5 Key components and limitations
 
@@ -243,6 +255,9 @@ In a stable year (2016), mortgage approval in the public HMDA data is driven mai
 - FFIEC publishes 2023 data on mortgage lending: https://www.consumerfinance.gov/archive/newsroom/ffiec-publishes-2023-data-on-mortgage-lending/
 - James, Witten, Hastie & Tibshirani, *An Introduction to Statistical Learning* (ISL), Ch. 4–6, 8, 12: the course text behind every method used.
 - DATASCI 347 lecture slides, Lectures 00–17 (R. Xiong, Fall 2026).
+- Munnell, A. H., Tootell, G. M. B., Browne, L. E., & McEneaney, J. (1996). Mortgage lending in Boston: Interpreting HMDA data. *American Economic Review*, 86(1), 25–53.
+- Bartlett, R., Morse, A., Stanton, R., & Wallace, N. (2022). Consumer-lending discrimination in the FinTech era. *Journal of Financial Economics*, 143(1), 30–56.
+- Fuster, A., Goldsmith-Pinkham, P., Ramadorai, T., & Walther, A. (2022). Predictably unequal? The effects of machine learning on credit markets. *Journal of Finance*, 77(1), 5–47.
 - *TBD: 2026 articles on the current mortgage market (approach #04).*
 
 ---
