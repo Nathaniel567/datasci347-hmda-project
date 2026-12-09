@@ -212,3 +212,20 @@ def error_report(y_true, y_pred):
         "error on denied apps": float(np.mean(y_pred[y_true == 0] != 0)),
         "error on approved apps": float(np.mean(y_pred[y_true == 1] != 1)),
     }
+
+
+def group_error_report(y_true, y_pred, groups):
+    """error_report computed separately within each group (e.g. each race).
+
+    Also reports each group's size, its actual denial rate and the share of its
+    applications the model predicts will be denied, for context.
+    """
+    frame = pd.DataFrame({"y": np.asarray(y_true), "pred": np.asarray(y_pred),
+                          "group": np.asarray(groups)})
+    rows = {}
+    for g, d in frame.groupby("group", sort=False):
+        rows[g] = {"n": len(d), "n denied": int((d["y"] == 0).sum()),
+                   "actual denial rate": float(np.mean(d["y"] == 0)),
+                   "predicted denial rate": float(np.mean(d["pred"] == 0)),
+                   **error_report(d["y"], d["pred"])}
+    return pd.DataFrame(rows).T

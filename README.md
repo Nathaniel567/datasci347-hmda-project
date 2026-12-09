@@ -12,6 +12,8 @@ On a stratified 200,000-application sample we compare linear classifiers (logit,
 
 Holding income, loan size, loan-to-income, loan type and purpose, lender type, neighborhood and state fixed, Black and American Indian/Alaska Native applicants have about **half the odds of approval** of otherwise-similar White applicants (OR 0.54 and 0.49). A PCA plus k-means analysis finds the same 12–17 point Black–White denial gap *within* clusters of similar applicants. Loan purpose (refinancing), loan-to-income, lender type and state are the other strongest factors.
 
+Following our instructor's suggestion after the presentation, we also compare prediction errors across groups. Both the logit and XGBoost predict that **13–17% of approved Black and American Indian applicants would be denied, against 1.6–2.6% of approved White applicants**. Removing race, sex and ethnicity from the features shrinks that gap to about 4–5 points for Black applicants but does not close it.
+
 ---
 
 ## Table of Contents
@@ -75,6 +77,7 @@ The question is still relevant now: mortgage yields are at record highs and inte
 - The 2016 public HMDA file has no credit score, debt-to-income ratio or property value, so all models miss most denials.
 - All models show correlation, not causation.
 - The classes are imbalanced: approvals outnumber denials.
+- Our "correct" labels are the lenders' actual decisions. If those decisions were biased, a model that matches them well reproduces the bias, so low error is not the same as fairness (§3.3).
 - With more time, we might survey homeowners for a broader perspective.
 
 ---
@@ -145,6 +148,7 @@ Every method comes from the DATASCI 347 lectures:
 | AdaBoost (stumps, discrete SAMME, no shrinkage) | 15 | B by 5-fold CV + one-SE rule |
 | XGBoost | 15 | depth ∈ {2, 4, 6, 8}, λ = 0.05; B by 5-fold CV with early stopping |
 | PCA + k-means | 16–17, 00 | M by cumulative variance (≥ 75%); k = 5 |
+| Error rates by race, sex and ethnicity, with and without those features; bootstrap SEs (B = 1,000) | 03, 08 | Reuses the tuned logit and XGBoost |
 
 - **Split:** one stratified 75/25 train/test split of the 200k sample (150k / 50k rows), shared by every model. All tuning uses CV or OOB error on the training set only.
 - **Metric:** test **classification error rate** at the 0.5 threshold (Lecture 3). We also report the error *within* denied and within approved applications, and the null classifier's error (21.8%). The bootstrap SE of each test error is about 0.18 percentage points.
@@ -218,12 +222,36 @@ Every method comes from the DATASCI 347 lectures:
 - **PCA.** The scree plot has no sharp elbow. 4 PCs explain 82% of the variance: size/affluence, tract size, stretched borrowers in minority tracts, and minority lower-income neighborhoods.
 - **State effects** (`02`). 46 of 51 states differ significantly from California after controls. California is the reference state because it has the most applications (about 14% of the sample), so this count is about California specifically. Only Utah is significantly above California (OR 1.26), and several Northeastern states (CT, ME, NH, NJ, NY, DE) have about half of California's approval odds.
 
+### 3.3 Prediction errors across demographic groups
+
+*Our instructor suggested this analysis after our presentation.* Notebook `05_group_errors.ipynb` refits the logit and XGBoost on the same split (their test errors match the table above exactly). It then computes three error rates inside each race, sex and ethnicity group: overall test error; **wrongly denied**, the share of actually approved applications predicted denied; and **wrongly approved**, the share of actually denied applications predicted approved. We also refit both models **blind**, without the race, sex and ethnicity dummies. SEs come from 1,000 bootstrap resamples of the test set ([`results/tables/05_group_errors.csv`](results/tables/05_group_errors.csv)).
+
+| Group (test n) | Actual denial rate | Test error, logit / XGB | Wrongly denied, logit / XGB | Wrongly denied, blind logit / blind XGB |
+|---|---|---|---|---|
+| White (37,430) | 19.5% | 18.3% / 17.6% | 1.6% / 2.6% | 2.2% / 3.3% |
+| Black (3,163) | 36.4% | 28.0% / 27.2% | 13.1% / 14.6% | 6.1% / 8.4% |
+| American Indian/Alaska Native (351) | 39.9% | 28.5% / 27.1% | 17.5% / 16.6% | 1.9% / 6.6% |
+| Native Hawaiian/Pacific Islander (236) | 27.5% | 28.8% / 26.3% | 8.8% / 9.9% | 2.3% / 6.4% |
+| Asian (2,994) | 18.4% | 17.2% / 16.8% | 1.5% / 2.0% | 1.7% / 2.2% |
+| Race not provided (5,826) | 28.6% | 25.5% / 24.4% | 6.2% / 7.2% | 4.0% / 6.3% |
+| Male / Female (32,500 / 14,017) | 20.6% / 23.3% | 18.8 / 20.8% (logit) | 2.2 / 3.5% (logit) | 1.9 / 3.7% (blind logit) |
+| Not Hispanic / Hispanic (39,766 / 4,889) | 20.6% / 25.8% | 18.7 / 23.3% (logit) | 2.3 / 4.4% (logit) | 2.2 / 4.1% (blind logit) |
+
+![Errors by group](results/figures/05_group_errors.png)
+
+- **Test error follows each group's denial rate.** Every model misses most denials, so groups with more denials (Black, American Indian, Native Hawaiian) get about 27–29% error against about 18% for White applicants. Gaps by sex (about 2 points) and Hispanic ethnicity (about 4.5 points) are much smaller.
+- **The models make different kinds of errors by race.** Approved Black applicants are predicted denied 11.5 ± 0.8 (logit) and 12.0 ± 0.8 (XGBoost) points more often than approved White applicants, and American Indian applicants 16.0 ± 2.6 and 14.0 ± 2.6 points more often. Denied Black applicants are wrongly predicted approved about 30 points *less* often. The models predict denial for 25–33% of Black and American Indian applications against 4–6% of White ones, which is the prediction-side version of the odds ratios of about 0.5 in §3.1.
+- **Blind models shrink the wrongly-denied gaps but do not close them.** Without race, sex and ethnicity, the Black–White gap falls to 3.9 ± 0.6 (logit) and 5.1 ± 0.6 (XGBoost) points. Income, loan-to-income, neighborhood minority share, state and lender type still carry part of the same information. The cost: overall test error rises (logit 19.82% → 20.07%, XGBoost 19.04% → 19.25%), and the *test-error* gap for Black applicants grows (logit 9.7 → 12.9 points), because the blind models now predict approval for more denied Black applicants. For women the wrongly-denied gap rises slightly when sex is removed (logit 1.2 → 1.7 points).
+
+![Blind vs. full gaps](results/figures/05_blind_vs_full_gaps.png)
+
 ---
 
 ## 4. Discussion
 
 - **Prediction is limited by the data, not the model.** Moving from the logit to XGBoost lowers test error by only 0.8 points, so most of the predictable signal is captured by a linear model. Every model still misses about 72–84% of denials at the 0.5 threshold. The strongest drivers of a denial (credit score, debt-to-income, appraisal) are not in the 2016 public HMDA file, and credit history and debt-to-income are the two most common reported denial reasons. The 0.5 cutoff (Lecture 3) minimizes overall error. An auditor who wanted to flag likely denials would lower it and accept more false alarms on approvals.
 - **Racial disparities persist after controls.** The logit (Black OR 0.54, American Indian/Alaska Native OR 0.49), the within-cluster comparison (a 12–17 point gap) and the raw rates all agree. The gaps for Asian applicants are small, and the raw female–male gap reverses once income and co-applicant are controlled for. These are **associations, not causal estimates**: unobserved credit history could explain part of the gap.
+- **The models inherit the lenders' racial gap.** Both the logit and XGBoost flag qualified Black and American Indian applicants as likely denials 5.6 to 11 times as often as qualified White applicants (§3.3). Removing race from the model, the usual first fix, leaves a gap of about 4–5 points for Black applicants because other features act as proxies, and it makes overall predictions a little worse. A lender using either model as a screening tool would need to audit errors group by group, not only overall error.
 - **Loan and lender matter as much as the applicant.** Refinance and home-improvement applications are approved far less often than purchase loans, and non-bank mortgage companies deny more often than banks and credit unions. Some of this may reflect who applies where, not lender behavior alone.
 - **Geography.** State effects remain after controls, with several Northeastern states well below California. This partly answers our geographic question, but state may also stand in for local housing markets.
 - **Comparing with today:** *TBD (team).* Link these 2016 patterns to the 2026 articles from approach #04, for example whether the gaps for Black and American Indian applicants and the high refinance denial rates persist in recent HMDA releases.
@@ -232,7 +260,7 @@ Every method comes from the DATASCI 347 lectures:
 
 ## 5. Conclusion
 
-In a stable year (2016), mortgage approval in the public HMDA data is driven mainly by loan purpose, loan size relative to income, and lender type. Race is still significantly associated with denial after all of those are controlled for: Black and American Indian/Alaska Native applicants have about half the approval odds of similar White applicants. Tree-based ensembles (XGBoost, gradient boosting, random forest) predict slightly better than the logit (19.0% vs. 19.8% error), but no model can reliably flag denials without credit information. Next steps: compare against 2026 market coverage, and with more time, add more recent HMDA years, which include credit-score and debt-to-income fields.
+In a stable year (2016), mortgage approval in the public HMDA data is driven mainly by loan purpose, loan size relative to income, and lender type. Race is still significantly associated with denial after all of those are controlled for: Black and American Indian/Alaska Native applicants have about half the approval odds of similar White applicants. Tree-based ensembles (XGBoost, gradient boosting, random forest) predict slightly better than the logit (19.0% vs. 19.8% error), but no model can reliably flag denials without credit information. Both models also wrongly flag qualified Black and American Indian applicants as denials far more often than qualified White applicants, and leaving race out of the model narrows but does not remove that gap. Next steps: compare against 2026 market coverage, and with more time, add more recent HMDA years, which include credit-score and debt-to-income fields.
 
 ---
 
@@ -263,13 +291,14 @@ In a stable year (2016), mortgage approval in the public HMDA data is driven mai
 │   ├── 02_logit.ipynb               # Logit, odds ratios, bootstrap SEs, ridge/lasso/elastic net, LDA
 │   ├── 03_trees_rf_boosting.ipynb   # Pruned tree, bagging, random forest, gradient boosting, AdaBoost, XGBoost, comparison
 │   ├── 04_pca_clustering.ipynb      # PCA + k-means applicant profiles; racial gap within clusters
+│   ├── 05_group_errors.ipynb        # Prediction errors by race, sex and ethnicity; full vs. blind models
 │   └── archive/
 │       └── 01_eda_and_logit_preliminary.ipynb  # Team's first Colab EDA + logit (3,000-row sample), kept for reference
 ├── src/
 │   └── hmda.py          # Shared paths, code labels, subset/target, features, train/test split, error metric
 ├── results/
 │   ├── figures/         # Every saved plot (prefixed by notebook number)
-│   └── tables/          # model_comparison.csv, odds ratios, variable importance, cluster profiles
+│   └── tables/          # model_comparison.csv, odds ratios, variable importance, cluster profiles, errors by group
 └── docs/                # Proposal slides, data dictionary notes
 ```
 
@@ -285,7 +314,7 @@ pip install -r requirements.txt
 On macOS, XGBoost also needs the OpenMP runtime: `brew install libomp`.
 
 1. Run `notebooks/00_data_prep.ipynb`. It downloads the 2016 HMDA file into `data/raw/` if it is missing (384 MB zipped, 2.8 GB unzipped) and writes the shared sample to `data/processed/`. It takes about 4 minutes.
-2. Run `01_eda.ipynb` (about 1 min), `02_logit.ipynb` (about 5 min), `03_trees_rf_boosting.ipynb` (about 35 min on 8 cores) and `04_pca_clustering.ipynb` (about 1 min). `03` reads `results/tables/02_linear_model_errors.csv`, so run `02` first.
+2. Run `01_eda.ipynb` (about 1 min), `02_logit.ipynb` (about 5 min), `03_trees_rf_boosting.ipynb` (about 35 min on 8 cores) `04_pca_clustering.ipynb` (about 1 min) and `05_group_errors.ipynb` (about 1 min). `03` reads `results/tables/02_linear_model_errors.csv`, so run `02` first; `05` checks its refit models against `model_comparison.csv`, so run it after `03`.
 3. `archive/01_eda_and_logit_preliminary.ipynb` is the team's original Colab exploration. It runs on its own and is kept for reference.
 
 All random steps use the seed 347, so re-running reproduces the numbers above.
@@ -299,4 +328,4 @@ All random steps use the seed 347, so re-running reproduces the numbers above.
 | Model | ~Nov 30 | Train a random forest classifier to predict the loan outcome; use gradient boosting to improve performance; compare model outputs with what 2026 articles report about current approvals |
 | Compare & Present | ~Dec 1–5 | Interpret model outputs in light of macroeconomic and social trends; put the findings in a presentable format; prepare the final presentation and required uploads |
 
-**Division of work:** Landon Minkow: data prep and EDA (`00`, `01`). Aryn Xing: logit and other linear models (`02`). Nathaniel Schrader: trees, ensembles, PCA and clustering (`03`, `04`). Lola Pawar: comparison with 2026 articles.
+**Division of work:** Landon Minkow: data prep and EDA (`00`, `01`). Aryn Xing: logit and other linear models (`02`). Nathaniel Schrader: trees, ensembles, PCA and clustering (`03`, `04`), and errors by group (`05`). Lola Pawar: comparison with 2026 articles.
